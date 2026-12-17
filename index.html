@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d16"><meta name="referrer" content="strict-origin">
+<title>WatchParty · Movie night together</title>
+<link rel="icon" href="./small.png"><link rel="manifest" href="./app.webmanifest"><link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script></head>
+<body>
+<header><a class="brand" href="./"><img src="./small.png" alt="">WatchParty</a><nav><button id="friends">Friends</button><button id="account">Profile</button></nav></header>
+<main>
+<section id="home">
+<div class="hero"><div>
+<h1>Movie night,<br>together.</h1>
+<p>Start a room, share a code and press play.</p>
+<div class="actions"><button class="primary" id="start">▶ &nbsp; Start a party</button><button id="join">Join room</button></div>
+</div></div>
+<div class="line"><h2>Movie night</h2><button id="library">My Jellyfin library ↗</button></div>
+<div id="films" class="rail"></div>
+<div class="line"><h2>Bring your own</h2></div>
+<div class="actions"><button id="link">＋ &nbsp; Video link</button><button id="file">↑ &nbsp; Local video</button><button id="recent" hidden></button></div>
+</section>
+<section id="room" hidden>
+<div class="line"><div><small id="status" role="status"></small><h2 id="code"></h2></div>
+<div class="actions"><button id="invite" class="primary">Invite</button><button id="leave">Leave</button></div></div>
+<div class="layout">
+<div><div id="cinema">
+<div id="stage"></div>
+<div class="controls"><button id="toggle" aria-label="Play or pause">▶</button><input type="range" id="seek" min="0" max="1000" aria-label="Seek"><span id="time">0:00</span><button id="full" aria-label="Full screen">⛶</button></div>
+</div>
+<div class="line"><strong id="title"></strong><button id="choose">Choose movie</button></div>
+<div id="cameras"></div>
+<div class="actions"><button id="mic" aria-pressed="false">Mic off</button><button id="cam" aria-pressed="false">Camera off</button><button id="audio" hidden>Enable sound</button></div>
+<p id="hint" role="status"></p>
+</div>
+<aside><div id="people"></div><div id="chat" role="log"></div>
+<form id="composer"><input id="draft" maxlength="500" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Message the room" aria-label="Message"><button class="primary">Send</button></form></aside>
+</div></section>
+</main>
+<footer><span>Final Mark</span><a href="./privacy.html" target="_blank" rel="noopener">Privacy &amp; rules</a><a href="mailto:support@14technologies.com">Support</a></footer>
+<dialog id="sheet"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div></dialog>
+<input id="upload" type="file" accept="video/*" hidden>
+<div id="toast" role="status" hidden></div>
+</body></html>
