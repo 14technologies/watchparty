@@ -79,3 +79,8 @@ button,.button{font-size:.9rem;padding:12px}
 }
 @media(max-width:370px){nav button{padding:6px}.line{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+details{background:#10131f;padding:14px;border-radius:12px}
+summary{cursor:pointer;font-weight:650;color:var(--pink)}
+details p{margin:12px 0}
+#body strong,dialog h2{overflow-wrap:anywhere}
+#body>small{letter-spacing:.08em;color:var(--pink)}

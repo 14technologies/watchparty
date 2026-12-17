@@ -40,6 +40,7 @@ function toast(text) {
 const hint = text => $('hint').textContent=text
 const close = () => $('sheet').close()
 $('close').onclick=close
+$('sheet').addEventListener('close',()=>{if(!valid(new URLSearchParams(location.search).get('room')))saved.wpGuide='1'})
 function modal(heading,...items) {
   $('heading').textContent=heading
   $('body').replaceChildren(...items)
@@ -254,6 +255,7 @@ function recent(){
 recent()
 const initial=new URLSearchParams(location.search).get('room')?.toUpperCase()
 if(valid(initial))join(initial)
+else if(!saved.wpGuide) library.open()
 
 function films(container){
   for(const [index,[title,videoId,genre]] of [
