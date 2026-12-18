@@ -25,6 +25,8 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
   })
   function clear(){
     clearTimeout(timeout)
+    $('recovery').hidden=true
+    scrubbing=false
     rtc.stopStream()
     library.wait(null,null)
     state=mediaKey=token=read=source=null
@@ -46,6 +48,7 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
   function error(text){
     clearTimeout(timeout)
     hint(text)
+    if(state?.media.kind==='file'&&state.media.owner!==id)$('recovery').hidden=false
     stage.replaceChildren(button('Retry playback',retry))
   }
   function position(){
@@ -62,7 +65,7 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
     const target=position()
     if(!yt&&!video)return
     if(video&&video.readyState<1)return
-    const jump=Math.abs(current()-target)>(force?.45:1.8)
+    const jump=Math.abs(current()-target)>(force ? 0.45 : 1.8)
     if(yt){
       if(jump)yt.seekTo(target,true)
       if(state.playing){
@@ -80,10 +83,12 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
     if(key!==token)return
     clearTimeout(timeout)
     hint('')
+    timeout=setTimeout(()=>{if(token===key)hint('Still loading. Check your connection, or choose another movie.')},15000)
     const el=video=document.createElement('video')
     el.playsInline=true
     el.preload='auto'
-    el.onloadedmetadata=()=>{if(token===key)sync(true)}
+    el.onloadedmetadata=()=>{if(token===key){clearTimeout(timeout);sync(true)}}
+    el.onplaying=()=>{if(token===key){$('recovery').hidden=true;if(!el.srcObject)hint('')}}
     el.onended=()=>{if(token===key&&state.playing)sendTime(false,0)}
     el.onerror=()=>{if(token===key)error('Cannot read this video. Check access or try an H.264 MP4.')}
     stage.replaceChildren(el)
@@ -151,6 +156,26 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
       if(!f)return error('Choose the file again to resume sharing.')
       native(objectURL=URL.createObjectURL(f),key)
     }else if(m.kind==='file'||m.kind==='screen'){
+      if(m.kind==='file'){
+        $('recovery').hidden=false
+        $('ownCopy').onclick=()=>{
+          const input=document.createElement('input')
+          input.type='file';input.accept='video/*'
+          input.onchange=()=>{
+            const file=input.files[0]
+            if(!file||key!==token)return
+            if(file.size!==m.size){hint('File size differs. Choose the same copy as the host.');return}
+            const currentState=state
+            clear()
+            state=currentState
+            mediaKey=signature
+            $('title').textContent=m.name+' · Local copy'
+            $('toggle').disabled=false
+            native(objectURL=URL.createObjectURL(file),token=crypto.randomUUID())
+          }
+          input.click()
+        }
+      }
       rtc.receive(m.owner,m.fileId||m.shareId,reader=>{
         const mime=/^video\/[a-z0-9.+-]+$/i.test(m.mime)?m.mime:'video/mp4'
         stream({mime,size:m.size},reader,key)
@@ -158,7 +183,7 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
     }
   }
   $('toggle').onclick=()=>{
-    if(!state)return
+    if(!state||(!yt&&!video))return
     const paused=yt?yt.getPlayerState()!==1:video?.paused
     if(state.playing&&paused){sync(true);hint('');return}
     sendTime(!state.playing,current())

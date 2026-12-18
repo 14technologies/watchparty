@@ -20,7 +20,7 @@ export function calls({$,id,send,hint}) {
     const old=links.get(key)
     if(!old)return
     links.delete(key)
-    old.tile?.remove()
+    if(old.tile){old.tile.pause();old.tile.srcObject=null;old.tile.remove()}
     old.pc.close()
   }
   function remove(peer){
@@ -59,7 +59,9 @@ export function calls({$,id,send,hint}) {
         devices[k].stop();devices[k]=null
         if(k==='video')$('preview')?.remove()
       }else{
-        const stream=await navigator.mediaDevices.getUserMedia({[k]:true})
+        const stream=await navigator.mediaDevices.getUserMedia(k==='video'?
+          {video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:15}}}:
+          {audio:{echoCancellation:true,noiseSuppression:true}})
         const track=stream.getTracks()[0]
         if(g!==generation){track.stop();return}
         devices[k]=track
@@ -70,7 +72,7 @@ export function calls({$,id,send,hint}) {
         }
       }
       buttons()
-      for(const peer of people.keys())av(peer)
+      for(const peer of people.keys()){av(peer);reconcile(peer)}
       await Promise.all([...links.values()].filter(l=>l.session==='call').map(tracks))
     }catch{hint('Check browser and system permissions, then try again. Close other apps using your camera or mic.')}
     finally{b.disabled=false}
@@ -81,7 +83,7 @@ export function calls({$,id,send,hint}) {
     const key=peer+'|'+session
     close(key)
     const pc=new RTCPeerConnection({iceServers})
-    const l={key,pc,session,peer,incoming:[],outgoing:[],sent:false}
+    const l={key,pc,session,peer,incoming:[],outgoing:[],sent:false,created:Date.now()}
     links.set(key,l)
     if(session==='call'){
       l.tile=tile(false)
@@ -103,6 +105,7 @@ export function calls({$,id,send,hint}) {
     pc.ontrack=({track})=>{
       if(links.get(key)!==l)return
       if(l.tile){
+        if(!l.tile.srcObject)return
         l.tile.srcObject.addTrack(track)
         track.onunmute=()=>play(l.tile)
       }else if(viewing?.key===key&&track.kind==='video')viewing.screen(new MediaStream([track]))
@@ -128,12 +131,28 @@ export function calls({$,id,send,hint}) {
     remove(peer.id)
     people.set(peer.id,{})
     av(peer.id)
-    if(id<peer.id){
-      const l=link(peer.id,'call')
+    reconcile(peer.id)
+  }
+  function reconcile(peer){
+    const remote=people.get(peer)
+    const key=peer+'|call'
+    if(!remote||!(devices.audio||devices.video||remote.mic||remote.cam)){
+      close(key)
+      return
+    }
+    if(id<peer&&!links.has(key)){
+      const l=link(peer,'call')
       for(const k of kinds)l.pc.addTransceiver(k,{direction:'sendrecv'})
       tracks(l).then(()=>l.pc.createOffer()).then(d=>publish(l,d)).catch(()=>closeIfCurrent(l))
     }
   }
+  setInterval(()=>{
+    for(const peer of people.keys()){
+      const key=peer+'|call',l=links.get(key)
+      if(l&&l.pc.connectionState!=='connected'&&Date.now()-l.created>22000)close(key)
+      reconcile(peer)
+    }
+  },7000)
   function closeIfCurrent(l){if(links.get(l.key)===l)close(l.key)}
   async function signal(from,d){
     if(!people.has(from))return
@@ -141,7 +160,8 @@ export function calls({$,id,send,hint}) {
     let l=links.get(key)
     try{
       if(d.type==='av'){
-        people.set(from,{cam:!!d.cam})
+        people.set(from,{cam:!!d.cam,mic:!!d.mic})
+        reconcile(from)
         const call=links.get(from+'|call')
         if(call?.tile)call.tile.hidden=!d.cam
       }else if(d.type==='want'&&shared&&shared.fileId===d.session&&shared.active){

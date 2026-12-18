@@ -106,7 +106,7 @@ function person(peer,message='') {
     blocked.add(peer.id);friends.delete(peer.id)
     rtc.remove(peer.id)
     for(const row of [...$('chat').children]) if(row.dataset.sender===peer.id)row.remove()
-    if(video.state?.mediaBy===peer.id)video.clear()
+    if(video.state?.mediaBy===peer.id)receive(video.state)
     remember();close()
   }),report)
 }
@@ -127,7 +127,9 @@ function chat(m) {
 $('composer').onsubmit=e=>{
   e.preventDefault()
   const text=$('draft').value.trim()
-  if(text && send({t:'chat',text})) $('draft').value=''
+  if(!text)return
+  if(send({t:'chat',text})) $('draft').value=''
+  else toast('Your draft is saved. Send again when reconnected.')
 }
 function send(m) {
   if(!ready || socket?.readyState!==WebSocket.OPEN) return false
@@ -187,12 +189,16 @@ function connect() {
   }
 }
 function receive(state) {
-  if(blocked.has(state.mediaBy)||blocked.has(state.media.owner))video.clear()
+  if(blocked.has(state.mediaBy)||blocked.has(state.media.owner)){
+    video.clear()
+    $('stage').replaceChildren(node('p','Movie hidden. Choose another film to continue.'))
+  }
   else video.load(state)
 }
 setInterval(()=>send({t:'ping',c:Date.now()}),30000)
 function enter(c,media) {
   if(!valid(c))return
+  if(room)return
   if(!saved.wpName)return profile(()=>enter(c,media))
   close()
   room=saved.wpRoom=c
@@ -222,7 +228,16 @@ function leave() {
   recent()
 }
 $('leave').onclick=leave
-window.onpopstate=()=>{if(room)leave();else if(history.state?.room)join(history.state.room)}
+window.onpopstate=()=>{
+  if(room&&($('sheet').open||document.fullscreenElement||$('cinema').classList.contains('expanded'))){
+    if($('sheet').open)close()
+    else video.exit()
+    history.pushState({room},'','?room='+room)
+    return
+  }
+  if(room)leave()
+  else if(history.state?.room)join(history.state.room)
+}
 window.addEventListener('pagehide',()=>{if(room)leave()})
 $('start').onclick=()=>enter(code())
 function join(initial='') {
@@ -305,6 +320,7 @@ $('file').onclick=file
 $('upload').onchange=()=>{
   const f=$('upload').files[0]
   if(!f)return
+  if(!f.size){close();toast("Choose a file with video data.");return}
   $('upload').value=''
   const fileId='f'+crypto.randomUUID()
   rtc.share(f,fileId)
