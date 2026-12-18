@@ -272,11 +272,52 @@ recent()
 const initial=new URLSearchParams(location.search).get('room')?.toUpperCase()
 if(valid(initial))join(initial)
 
-function films(container,query=''){
-  const results=catalog.filter(m=>[m.title,m.genre,m.credit].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+let category='All',page=0,loadedAt=0,loading=false,activeShelf,activeSearch
+const genres=['All','New arrivals','Hindi','Urdu','Classics','Comedy','Drama','Western','Mystery','Adventure','Horror']
+function filters(){
+  $('genres').replaceChildren()
+  for(const label of genres){
+    if(label==='New arrivals'&&!catalog.some(m=>m.newArrival))continue
+    const chip=button(label,()=>{
+      category=label
+      page=0
+      for(const option of $('genres').children)option.setAttribute('aria-pressed',String(option===chip))
+      films($('films'),$('search').value)
+    })
+    chip.setAttribute('aria-pressed',String(category===label))
+    $('genres').append(chip)
+  }
+}
+function films(container,query='',limit=12){
+  const main=container===$('films')
+  const term=query.trim().toLowerCase()
+  const results=catalog.filter(m=>{
+    if(main&&category!=='All'){
+      if(category==='New arrivals'?!m.newArrival:category==='Classics'?!m.archiveId:!m.genre.includes(category))return false
+    }
+    return [m.title,m.genre,m.credit].join(' ').toLowerCase().includes(term)
+  })
   container.replaceChildren()
-  if(container===$('films'))$('count').textContent='Free movies · '+results.length
-  for(const {title,videoId,url,genre,credit,art} of results){
+  let start=0
+  if(main){
+    $('count').textContent='Free movies · '+results.length.toLocaleString()
+    const pages=$('pages'),last=Math.max(0,Math.ceil(results.length/24)-1)
+    page=Math.min(page,last)
+    start=page*24
+    limit=24
+    pages.hidden=last===0
+    function go(n){
+      page=n
+      films(container,query)
+      $('count').scrollIntoView({block:'start'})
+    }
+    const prev=button('Previous',()=>go(page-1))
+    const next=button('Next',()=>go(page+1))
+    prev.disabled=page===0
+    next.disabled=page>=last
+    pages.replaceChildren(prev,node('span',(page+1)+' / '+(last+1)),next)
+  }
+  for(const {title,videoId,url,genre,credit,art,archiveId} of results.slice(start,start+limit)){
     const media=videoId?{kind:'youtube',videoId,title}:{kind:'url',url,title}
     const tile=button('',()=>play(media),'film')
     const cover=new Image()
@@ -284,34 +325,52 @@ function films(container,query=''){
     cover.loading='lazy'
     cover.referrerPolicy='no-referrer'
     cover.onerror=()=>{cover.onerror=null;cover.src='./scene0.webp'}
-    cover.src=videoId?'https://i.ytimg.com/vi/'+videoId+'/mqdefault.jpg':'./scene'+art+'.webp'
+    if(archiveId){
+      cover.className='archive'
+      cover.src='https://archive.org/services/img/'+encodeURIComponent(archiveId)
+    }else cover.src=videoId?'https://i.ytimg.com/vi/'+videoId+'/mqdefault.jpg':'./scene'+art+'.webp'
     tile.append(cover,node('strong',title),node('small',genre+' · '+(videoId?'YouTube · ':'')+credit))
     container.append(tile)
   }
-  if(!results.length)container.append(node('p',catalog.length?'No matches. Try a different title.':'Loading movies…'))
+  if(!main&&results.length>limit)container.append(button('Show more',()=>films(container,query,limit+12),'more'))
+  if(!results.length)container.append(node('p',catalog.length?'No matches. Try another title or filter.':'Loading movies…'))
 }
-let activeShelf
+async function catalogJSON(path){
+  const res=await fetch(path,{cache:'no-cache',signal:AbortSignal.timeout(15000)})
+  if(!res.ok)throw Error()
+  const data=await res.json()
+  if(!Array.isArray(data)||!data.length)throw Error()
+  return data
+}
 async function loadCatalog(){
+  if(loading)return
+  loading=true
   try{
-    const res=await fetch('./movies.json',{cache:'no-cache',signal:AbortSignal.timeout(12000)})
-    if(!res.ok)throw Error()
-    const entries=await res.json()
-    catalog=entries.filter(m=>m.title&&m.genre&&m.credit&&(m.videoId?/^[\w-]{11}$/.test(m.videoId):
+    let entries
+    try{entries=await catalogJSON('https://'+host+'/api/movies')}
+    catch{entries=(await Promise.all([catalogJSON('./movies.json'),catalogJSON('./classics.json')])).flat()}
+    const validMovies=entries.filter(m=>m.title&&m.genre&&m.credit&&(m.videoId?/^[\w-]{11}$/.test(m.videoId):
       /^https:\/\/(archive\.org\/download|media\.w3\.org)\//.test(m.url)))
-    if(!catalog.length)throw Error()
+    if(!validMovies.length)throw Error()
+    catalog=validMovies
+    loadedAt=Date.now()
+    if(category==='New arrivals'&&!catalog.some(m=>m.newArrival))category='All'
+    filters()
     films($('films'),$('search').value)
-    if(activeShelf?.isConnected)films(activeShelf)
+    if(activeShelf?.isConnected)films(activeShelf,activeSearch.value)
   }catch{
+    if(catalog.length)return
     const retry=()=>button('Reload free movies',loadCatalog)
     $('films').replaceChildren(retry())
     if(activeShelf?.isConnected)activeShelf.replaceChildren(retry())
-  }
+  }finally{loading=false}
 }
-$('search').oninput=()=>films($('films'),$('search').value)
+$('search').oninput=()=>{page=0;films($('films'),$('search').value)}
 loadCatalog()
+setInterval(()=>{if(!document.hidden&&Date.now()-loadedAt>=900000)loadCatalog()},60000)
 function choose(){
   const shelf=activeShelf=node('div','','rail')
-  const search=field('Find a movie','search')
+  const search=activeSearch=field('Find a movie','search')
   search.oninput=()=>films(shelf,search.value)
   films(shelf)
   modal('Choose a movie',search,button('Paste a video link',link),button('Share a video file',file),button('Personal Jellyfin library',library.open),button('Stop movie',()=>play({kind:'none'})),shelf)

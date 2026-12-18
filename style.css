@@ -26,6 +26,16 @@ h2{font-size:clamp(19px,2vw,26px);letter-spacing:-.03em}
 .rail{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .film{padding:0;text-align:left;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
 .catalog{flex-wrap:wrap}
+.genres{display:flex;gap:8px;overflow:auto;margin:0 0 18px;padding:4px;scrollbar-width:thin}
+.genres button{white-space:nowrap;border-radius:24px;font-size:.88rem;padding:9px 16px}
+.pages{display:flex;justify-content:center;gap:14px;margin:20px 0;flex-wrap:wrap}
+.pages button{font-size:.9rem}
+.pages span{font-variant-numeric:tabular-nums}
+#body .more{grid-column:1/-1}
+.film{min-width:0;overflow-wrap:anywhere}
+.film img{background:#06070d}
+.film img.archive{object-fit:contain}
+.film:focus-visible{outline-offset:3px}
 .catalog input{width:min(100%,370px);font-size:.95rem}
 .film img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 45%}
 .film strong,.film small{padding:0 16px}

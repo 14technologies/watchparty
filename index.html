@@ -14,8 +14,10 @@
 <p>Pick a free movie to start a room. Invite friends with a code.</p>
 <div class="actions"><button class="primary" id="start">▶ &nbsp; Start a party</button><button id="join">Join room</button></div>
 </div></div>
-<div class="line catalog"><h2 id="count">Free movies</h2><input type="search" id="search" placeholder="Search by title, language or genre" aria-label="Search movies"></div>
+<div class="line catalog"><h2 id="count">Free movies</h2><input type="search" id="search" placeholder="Search title, year, language or genre" aria-label="Search movies"></div>
+<div id="genres" class="genres" aria-label="Filter movies"></div>
 <div id="films" class="rail">Loading movies…</div>
+<nav class="pages" id="pages" hidden aria-label="Movie pages"></nav>
 <div class="line"><h2>Bring your own</h2></div>
 <div class="actions"><button id="link">＋ &nbsp; Video link</button><button id="file">↑ &nbsp; Local video</button><button id="library">Personal Jellyfin library</button><button id="recent" hidden></button></div>
 <div class="line"><h2>Get the app</h2></div>
