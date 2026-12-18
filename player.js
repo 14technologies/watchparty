@@ -9,7 +9,7 @@ function api(){
   })
   return youtube
 }
-export function player({$,id,send,now,hint,button,rtc,library,choose}){
+export function player({$,id,send,now,hint,button,rtc,library,choose,trustedFilm}){
   let state,mediaKey,token,video,yt,objectURL,source,read,timeout,scrubbing=false
   const stage=$('stage'),cinema=$('cinema')
   const worker=navigator.serviceWorker
@@ -146,7 +146,7 @@ export function player({$,id,send,now,hint,button,rtc,library,choose}){
     }else if(m.kind==='url'){
       if(!/^https:\/\//i.test(m.url))return error('Choose an HTTPS video link.')
       const open=()=>native(m.url,key)
-      if(next.mediaBy===id)open()
+      if(next.mediaBy===id||trustedFilm(m.url))open()
       else{
         clearTimeout(timeout)
         stage.replaceChildren(button('Load from '+new URL(m.url).hostname,open))

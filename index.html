@@ -11,13 +11,13 @@
 <section id="home">
 <div class="hero"><div>
 <h1>Movie night,<br>together.</h1>
-<p>Start a room, share a code and press play.</p>
+<p>Pick a free movie to start a room. Invite friends with a code.</p>
 <div class="actions"><button class="primary" id="start">▶ &nbsp; Start a party</button><button id="join">Join room</button></div>
 </div></div>
-<div class="line"><h2>Featured films</h2><button id="library">My Jellyfin library ↗</button></div>
-<div id="films" class="rail"></div>
+<div class="line catalog"><h2 id="count">Free movies</h2><input type="search" id="search" placeholder="Search by title, language or genre" aria-label="Search movies"></div>
+<div id="films" class="rail">Loading movies…</div>
 <div class="line"><h2>Bring your own</h2></div>
-<div class="actions"><button id="link">＋ &nbsp; Video link</button><button id="file">↑ &nbsp; Local video</button><button id="recent" hidden></button></div>
+<div class="actions"><button id="link">＋ &nbsp; Video link</button><button id="file">↑ &nbsp; Local video</button><button id="library">Personal Jellyfin library</button><button id="recent" hidden></button></div>
 <div class="line"><h2>Get the app</h2></div>
 <div class="actions">
 <a class="button" href="https://watchparty.14technologies.com.pk/download/WatchParty.apk">Android APK ↓</a>

@@ -40,7 +40,6 @@ function toast(text) {
 const hint = text => $('hint').textContent=text
 const close = () => $('sheet').close()
 $('close').onclick=close
-$('sheet').addEventListener('close',()=>{if(!valid(new URLSearchParams(location.search).get('room')))saved.wpGuide='1'})
 function modal(heading,...items) {
   $('heading').textContent=heading
   $('body').replaceChildren(...items)
@@ -138,7 +137,9 @@ function send(m) {
 }
 const rtc=calls({$,id,send,hint})
 const library=jellyfin({$,id,modal,field,node,button,play,close,hint})
-const video=player({$,id,send,now,hint,button,rtc,library,choose})
+let catalog=[]
+const trustedFilm=url=>catalog.some(movie=>movie.url===url)
+const video=player({$,id,send,now,hint,button,rtc,library,choose,trustedFilm})
 function play(media) {
   close()
   if(!room) return enter(code(),media)
@@ -270,26 +271,50 @@ function recent(){
 recent()
 const initial=new URLSearchParams(location.search).get('room')?.toUpperCase()
 if(valid(initial))join(initial)
-else if(!saved.wpGuide) library.open()
 
-function films(container){
-  for(const [index,[title,videoId,genre]] of [
-    ['Big Buck Bunny','aqz-KE-bpKQ','Comedy'],['Sintel','eRsGyueVLvQ','Fantasy'],
-    ['Tears of Steel','R6MlUcmOul8','Sci-fi'],['Elephants Dream','TLkA0RELQ1g','Animation']
-  ].entries()){
-    const tile=button('',()=>play({kind:'youtube',videoId,title}),'film')
+function films(container,query=''){
+  const results=catalog.filter(m=>[m.title,m.genre,m.credit].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  container.replaceChildren()
+  if(container===$('films'))$('count').textContent='Free movies · '+results.length
+  for(const {title,videoId,url,genre,credit,art} of results){
+    const media=videoId?{kind:'youtube',videoId,title}:{kind:'url',url,title}
+    const tile=button('',()=>play(media),'film')
     const cover=new Image()
     cover.alt=''
-    cover.src='./scene'+(index+1)+'.webp'
-    tile.append(cover,node('strong',title),node('small',genre+' · YouTube'))
+    cover.loading='lazy'
+    cover.referrerPolicy='no-referrer'
+    cover.onerror=()=>{cover.onerror=null;cover.src='./scene0.webp'}
+    cover.src=videoId?'https://i.ytimg.com/vi/'+videoId+'/mqdefault.jpg':'./scene'+art+'.webp'
+    tile.append(cover,node('strong',title),node('small',genre+' · '+(videoId?'YouTube · ':'')+credit))
     container.append(tile)
   }
+  if(!results.length)container.append(node('p',catalog.length?'No matches. Try a different title.':'Loading movies…'))
 }
-films($('films'))
+let activeShelf
+async function loadCatalog(){
+  try{
+    const res=await fetch('./movies.json',{cache:'no-cache',signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error()
+    const entries=await res.json()
+    catalog=entries.filter(m=>m.title&&m.genre&&m.credit&&(m.videoId?/^[\w-]{11}$/.test(m.videoId):
+      /^https:\/\/(archive\.org\/download|media\.w3\.org)\//.test(m.url)))
+    if(!catalog.length)throw Error()
+    films($('films'),$('search').value)
+    if(activeShelf?.isConnected)films(activeShelf)
+  }catch{
+    const retry=()=>button('Reload free movies',loadCatalog)
+    $('films').replaceChildren(retry())
+    if(activeShelf?.isConnected)activeShelf.replaceChildren(retry())
+  }
+}
+$('search').oninput=()=>films($('films'),$('search').value)
+loadCatalog()
 function choose(){
-  const shelf=node('div','','rail')
+  const shelf=activeShelf=node('div','','rail')
+  const search=field('Find a movie','search')
+  search.oninput=()=>films(shelf,search.value)
   films(shelf)
-  modal('Choose a movie',button('Jellyfin library',library.open),button('Paste a video link',link),button('Share a video file',file),shelf,button('Stop movie',()=>play({kind:'none'})))
+  modal('Choose a movie',search,button('Paste a video link',link),button('Share a video file',file),button('Personal Jellyfin library',library.open),button('Stop movie',()=>play({kind:'none'})),shelf)
 }
 $('choose').onclick=choose
 $('library').onclick=library.open

@@ -25,7 +25,9 @@ h2{font-size:clamp(19px,2vw,26px);letter-spacing:-.03em}
 .actions,#cameras,#people,footer{flex-wrap:wrap}
 .rail{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .film{padding:0;text-align:left;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
-.film img{width:100%;aspect-ratio:1.42;object-fit:cover;object-position:50% 45%}
+.catalog{flex-wrap:wrap}
+.catalog input{width:min(100%,370px);font-size:.95rem}
+.film img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 45%}
 .film strong,.film small{padding:0 16px}
 .film strong{margin-top:15px}
 .film small{margin:5px 0 16px;font-weight:400}
